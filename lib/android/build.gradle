@@ -16,6 +16,9 @@ plugins {
     id 'com.android.library'
 }
 
+// -Plibmotionphoto.jniLite=true: read-only Lite .so (see LIBMOTIONPHOTO_JNI_LITE).
+def jniLite = project.findProperty("libmotionphoto.jniLite") == "true"
+
 android {
     namespace 'com.google.libmotionphoto.android'
     compileSdk 34
@@ -43,8 +46,7 @@ android {
                           "-DWITH_GDK_PIXBUF=OFF",
                           "-DWITH_EXAMPLES=OFF",
                           "-DBUILD_TESTING=OFF",
-                          // -Plibmotionphoto.jniLite=true: read-only Lite .so (see LIBMOTIONPHOTO_JNI_LITE).
-                          "-DLIBMOTIONPHOTO_JNI_LITE=" + (project.findProperty("libmotionphoto.jniLite") == "true" ? "ON" : "OFF"),
+                          "-DLIBMOTIONPHOTO_JNI_LITE=" + (jniLite ? "ON" : "OFF"),
                           "-DCMAKE_FIND_ROOT_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
                           "-DCMAKE_PREFIX_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
                           "-DHOST_PROTOC_EXECUTABLE=" + rootProject.projectDir.absolutePath + "/external/install_host/bin/protoc"
@@ -99,6 +101,7 @@ android {
                         '--add-opens=java.base/java.lang=ALL-UNNAMED',
                         '--add-opens=java.base/java.util=ALL-UNNAMED',
                         '--add-opens=java.base/java.net=ALL-UNNAMED'
+                systemProperty "libmotionphoto.jniLite", jniLite
                 def jniBuildDir = new File(rootDir, "../../build/lib/core").absolutePath
                 def rootBuildDir = new File(rootDir, "../../build").absolutePath
                 systemProperty "java.library.path",

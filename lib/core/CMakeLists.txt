@@ -50,6 +50,14 @@ if (NOT TARGET absl::strings)
   set(ABSL_PROPAGATE_CXX_STANDARD ON CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(abseil_cpp)
 endif()
+if (LIBMOTIONPHOTO_JNI_LITE)
+  # Size-oriented codegen for everything built below (not the deps above).
+  add_compile_options(-Oz -fvisibility=hidden
+      $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+  if (ANDROID)
+    add_compile_options(-flto=thin)
+  endif()
+endif()
 if (NOT HOST_PROTOC_EXECUTABLE)
   find_program(PROTOC_BINARY NAMES protoc PATHS /usr/bin /usr/local/bin /opt/homebrew/bin "$ENV{HOME}/anaconda3/bin")
   if (PROTOC_BINARY)
@@ -303,6 +311,15 @@ if (ANDROID)
       $<$<TARGET_EXISTS:absl::log_internal_check_op>:absl::log_internal_check_op>
   )
   target_link_options(motion_photo_jni PRIVATE "-Wl,-z,max-page-size=16384")
+  if (LIBMOTIONPHOTO_JNI_LITE)
+    # Export only Java_* (JNI_OnLoad is not defined, so it must not be listed:
+    # the NDK links with --no-undefined-version). No RELR: minSdk is 26.
+    target_link_options(motion_photo_jni PRIVATE -Oz -flto=thin
+        "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/motion_photo/src/motion_photo_jni/jni_exports.map"
+        -Wl,--icf=safe -Wl,--pack-dyn-relocs=android)
+    set_property(TARGET motion_photo_jni APPEND PROPERTY LINK_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/motion_photo/src/motion_photo_jni/jni_exports.map)
+  endif()
 else()
   find_package(JNI REQUIRED)
   if (JNI_FOUND)

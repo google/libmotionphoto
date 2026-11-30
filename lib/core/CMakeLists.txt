@@ -122,7 +122,7 @@ target_link_libraries(motion_photo_mp4 PUBLIC image_io_base image_io_utils PRIVA
 
 include_directories(motion_photo/includes)
 file(GLOB MOTION_PHOTO_SOURCES "motion_photo/src/motion_photo/*.cc")
-list(FILTER MOTION_PHOTO_SOURCES EXCLUDE REGEX ".*libmotionphoto_api\\.cc$")
+list(FILTER MOTION_PHOTO_SOURCES EXCLUDE REGEX ".*libmotionphoto_api(_builder)?\\.cc$")
 file(GLOB PLUGINS_SOURCES "plugins/*/*.cc")
 list(FILTER PLUGINS_SOURCES EXCLUDE REGEX ".*_test\\.cc$")
 add_library(motion_photo ${MOTION_PHOTO_SOURCES} ${PLUGINS_SOURCES})
@@ -160,7 +160,9 @@ target_include_directories(motion_photo_metadata_engine_lib PUBLIC motion_photo/
 target_link_libraries(motion_photo_metadata_engine_lib PUBLIC motion_photo_checker_extractor_common motion_photo image_io_base image_io_utils)
 
 # Standalone Public API Library
-add_library(motion_photo_api motion_photo/src/motion_photo/libmotionphoto_api.cc)
+add_library(motion_photo_api
+    motion_photo/src/motion_photo/libmotionphoto_api.cc
+    motion_photo/src/motion_photo/libmotionphoto_api_builder.cc)
 target_include_directories(motion_photo_api
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/includes>

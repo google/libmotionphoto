@@ -182,7 +182,6 @@ target_include_directories(motion_photo_api_core
         includes
         motion_photo/includes
         third_party/image_io/includes
-        ${MP4V2_INCLUDE_DIRS}
 )
 target_link_libraries(motion_photo_api_core
     PRIVATE
@@ -280,6 +279,8 @@ if (NOT ANDROID)
       absl::strings
   )
   if (NOT LIBMOTIONPHOTO_JNI_LITE)
+    # Full: build motion_photo_lite_tests on demand only.
+    set_target_properties(motion_photo_lite_tests PROPERTIES EXCLUDE_FROM_ALL ON)
     add_executable(motion_photo_tests ${MOTION_PHOTO_TEST_SOURCES})
     target_include_directories(motion_photo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.. motion_photo/includes ${CMAKE_CURRENT_BINARY_DIR})
     target_link_libraries(motion_photo_tests

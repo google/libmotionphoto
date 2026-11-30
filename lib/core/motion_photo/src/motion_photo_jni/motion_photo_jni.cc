@@ -46,9 +46,11 @@
 #include "motion_photo/motion_photo_parser.h"
 #include "motion_photo/motion_photo_source.h"
 #include "motion_photo/motion_photo_utils.h"
-#include "motion_photo_builder/function.h"
 #include "motion_photo_checker/function.h"
+#ifndef LIBMOTIONPHOTO_JNI_LITE
+#include "motion_photo_builder/function.h"
 #include "motion_photo_extractor/function.h"
+#endif
 #include "motion_photo_jni/jni_utils.h"
 
 namespace {
@@ -148,6 +150,7 @@ jbyteArray ParseMetadataFromFd(JNIEnv* env, int fd, int64_t offset,
 
 extern "C" {
 
+#ifndef LIBMOTIONPHOTO_JNI_LITE
 JNIEXPORT jint JNICALL
 Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_builder(
     JNIEnv* env, jclass clazz, jobject jparams, jobject jcallback) {
@@ -346,6 +349,7 @@ Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_builderToByteArray(
     return nullptr;
   }
 }
+#endif  // LIBMOTIONPHOTO_JNI_LITE
 
 JNIEXPORT jint JNICALL
 Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_checker(
@@ -384,6 +388,7 @@ Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_checker(
   }
 }
 
+#ifndef LIBMOTIONPHOTO_JNI_LITE
 JNIEXPORT jint JNICALL
 Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_extractor(
     JNIEnv* env, jclass clazz, jobject jparams, jobject jcallback) {
@@ -429,6 +434,7 @@ Java_com_google_libmotionphoto_motionphoto_MotionPhotoJni_extractor(
     return -1;
   }
 }
+#endif  // LIBMOTIONPHOTO_JNI_LITE
 
 JNIEXPORT jbyteArray JNICALL
 Java_com_google_libmotionphoto_motionphoto_MetadataEngineJni_parseMetadata(

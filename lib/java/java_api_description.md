@@ -295,6 +295,11 @@ For secure, out-of-process media ingestion and creation, libmotionphoto provides
 
 ## Threading, Performance, and Security
 
+*   **Lite Native Library**: A Lite `libmotion_photo_jni.so` (built with
+    `-Plibmotionphoto.jniLite=true`, i.e. `-DLIBMOTIONPHOTO_JNI_LITE=ON`) keeps
+    `MetadataEngine` and `MotionPhotoChecker` only. In that build
+    `MotionPhotoBuilder.build`, `MotionPhotoBuilder.buildFromMemory` and
+    `MotionPhotoExtractor.extract` throw `UnsupportedOperationException`.
 *   **Blocking Calls**: All Java API calls (`build`, `extract`, `check`,
     `MetadataEngine.*`) perform direct I/O and native computations, blocking the
     calling thread. **Never invoke these methods on the Android Main (UI)

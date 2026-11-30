@@ -40,4 +40,23 @@ class MotionPhotoJni {
   static native int checker(String motionPhotoFile, OutputCallback callback);
 
   static native int extractor(MotionPhotoExtractor.Params params, OutputCallback callback);
+
+  /** A native entry point that is absent from the Lite library. */
+  interface FullOnlyCall {
+    int run();
+  }
+
+  /**
+   * Runs a builder/extractor entry point, translating the missing-symbol error raised by the Lite
+   * libmotion_photo_jni.so (detection + extraction only) into a clear exception. Being a method of
+   * this class, the library is loaded before the call, so load failures still propagate as is.
+   */
+  static int callFullOnly(String api, FullOnlyCall call) {
+    try {
+      return call.run();
+    } catch (UnsatisfiedLinkError e) {
+      throw new UnsupportedOperationException(
+          api + " is not available in the Lite libmotion_photo_jni build; use the full library.", e);
+    }
+  }
 }

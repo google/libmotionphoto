@@ -36,12 +36,15 @@ android {
         externalNativeBuild {
             cmake {
                 abiFilters "arm64-v8a"
+                targets "motion_photo_jni"
                 arguments "-DANDROID_STL=c++_static",
                           "-DCMAKE_CXX_FLAGS=-Wno-invalid-offsetof -Wno-unknown-pragmas -Wno-error",
                           "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384",
                           "-DWITH_GDK_PIXBUF=OFF",
                           "-DWITH_EXAMPLES=OFF",
                           "-DBUILD_TESTING=OFF",
+                          // -Plibmotionphoto.jniLite=true: read-only Lite .so (see LIBMOTIONPHOTO_JNI_LITE).
+                          "-DLIBMOTIONPHOTO_JNI_LITE=" + (project.findProperty("libmotionphoto.jniLite") == "true" ? "ON" : "OFF"),
                           "-DCMAKE_FIND_ROOT_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
                           "-DCMAKE_PREFIX_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
                           "-DHOST_PROTOC_EXECUTABLE=" + rootProject.projectDir.absolutePath + "/external/install_host/bin/protoc"

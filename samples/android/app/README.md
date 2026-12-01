@@ -25,6 +25,17 @@ export ANDROID_NDK_HOME=/path/to/your/Android/Sdk/ndk/25.1.8937393
 
 This will build Abseil and Protobuf for `arm64-v8a` and install them under `external/install_arm64-v8a/`.
 
+For the Lite JNI library (detection + extraction only, built with
+`-Plibmotionphoto.jniLite=true`), also build the size-optimized dependencies
+(`-Oz`, ThinLTO, hidden visibility) into `external/install_lite_arm64-v8a/`:
+
+```bash
+../../external/build_deps_android.sh lite
+```
+
+Lite Gradle builds use these when present and otherwise fall back to
+`external/install_arm64-v8a/`. Full builds always use the default dependencies.
+
 ### 2. Build the Android App
 
 You can build the app using Gradle from the command line or import the `android/` directory into Android Studio.

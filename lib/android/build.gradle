@@ -18,6 +18,16 @@ plugins {
 
 // -Plibmotionphoto.jniLite=true: read-only Lite .so (see LIBMOTIONPHOTO_JNI_LITE).
 def jniLite = project.findProperty("libmotionphoto.jniLite") == "true"
+// Lite links the size-optimized deps from `build_deps_android.sh lite` when present.
+def externalDir = rootProject.projectDir.absolutePath + "/external/"
+def nativeDeps = externalDir + "install_arm64-v8a"
+if (jniLite) {
+    if (file(externalDir + "install_lite_arm64-v8a").exists()) {
+        nativeDeps = externalDir + "install_lite_arm64-v8a"
+    } else {
+        logger.warn("libmotionphoto: install_lite_arm64-v8a not found; Lite uses the default deps")
+    }
+}
 
 android {
     namespace 'com.google.libmotionphoto.android'
@@ -47,8 +57,8 @@ android {
                           "-DWITH_EXAMPLES=OFF",
                           "-DBUILD_TESTING=OFF",
                           "-DLIBMOTIONPHOTO_JNI_LITE=" + (jniLite ? "ON" : "OFF"),
-                          "-DCMAKE_FIND_ROOT_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
-                          "-DCMAKE_PREFIX_PATH=" + rootProject.projectDir.absolutePath + "/external/install_arm64-v8a",
+                          "-DCMAKE_FIND_ROOT_PATH=" + nativeDeps,
+                          "-DCMAKE_PREFIX_PATH=" + nativeDeps,
                           "-DHOST_PROTOC_EXECUTABLE=" + rootProject.projectDir.absolutePath + "/external/install_host/bin/protoc"
             }
         }

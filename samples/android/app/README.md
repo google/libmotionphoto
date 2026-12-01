@@ -20,7 +20,7 @@ Set the `ANDROID_NDK_HOME` environment variable to your Android NDK path, and ru
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/your/Android/Sdk/ndk/25.1.8937393
-../../external/build_deps_android.sh
+../external/build_deps_android.sh
 ```
 
 This will build Abseil and Protobuf for `arm64-v8a` and install them under `external/install_arm64-v8a/`.
@@ -30,11 +30,13 @@ For the Lite JNI library (detection + extraction only, built with
 (`-Oz`, ThinLTO, hidden visibility) into `external/install_lite_arm64-v8a/`:
 
 ```bash
-../../external/build_deps_android.sh lite
+../external/build_deps_android.sh lite
 ```
 
 Lite Gradle builds use these when present and otherwise fall back to
 `external/install_arm64-v8a/`. Full builds always use the default dependencies.
+The Lite archives contain ThinLTO bitcode, so build them with an NDK no newer
+than the `ndkVersion` in `lib/android/build.gradle` (26.1.10909125).
 
 ### 2. Build the Android App
 

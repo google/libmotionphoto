@@ -45,6 +45,7 @@ if [ "${1:-}" = "lite" ]; then
   # -Oz goes in the Release flags, which would otherwise append -O3.
   TARGET_FLAGS=("-DCMAKE_C_FLAGS=${LITE_FLAGS}" "-DCMAKE_CXX_FLAGS=${LITE_FLAGS}"
                 "-DCMAKE_C_FLAGS_RELEASE=-Oz -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-Oz -DNDEBUG")
+  echo "Note: lite deps are ThinLTO bitcode; use an NDK no newer than lib/android/build.gradle's ndkVersion (NDK: ${NDK_PATH})."
 fi
 
 WORKSPACE_DIR="$(cd "$(dirname "$0")/.." && pwd)"

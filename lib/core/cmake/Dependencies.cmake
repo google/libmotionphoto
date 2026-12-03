@@ -33,7 +33,10 @@ option(USE_SYSTEM_MODP_B64
 set(MP4V2_FOUND FALSE)
 set(MP4V2_INCLUDE_DIRS "")
 
-if(USE_SYSTEM_MP4V2)
+if(LIBMOTIONPHOTO_JNI_LITE)
+  # Lite builds no mp4v2-dependent target (muxer/builder/full API/CLIs/tests).
+  message(STATUS "LIBMOTIONPHOTO_JNI_LITE=ON: skipping mp4v2")
+elseif(USE_SYSTEM_MP4V2)
   find_package(mp4v2 QUIET CONFIG)
   if(mp4v2_FOUND)
     message(STATUS "Found system mp4v2 via CMake config")
@@ -72,7 +75,7 @@ if(USE_SYSTEM_MP4V2)
   endif()
 endif()
 
-if(NOT MP4V2_FOUND)
+if(NOT MP4V2_FOUND AND NOT LIBMOTIONPHOTO_JNI_LITE)
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mp4v2/CMakeLists.txt")
     message(STATUS "Using local vendored mp4v2 in third_party/mp4v2")
     add_subdirectory(third_party/mp4v2)

@@ -16,7 +16,10 @@ package com.google.libmotionphoto;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -45,6 +48,11 @@ import org.junit.runner.RunWith;
 @SdkSuppress(minSdkVersion = 28) // ImageDecoder
 public class HeifLosslessBuildDeviceTest {
 
+  /** Set by Gradle when testing the Lite libmotion_photo_jni.so (no builder/extractor). */
+  private static final boolean JNI_LITE =
+      Boolean.parseBoolean(
+          InstrumentationRegistry.getArguments().getString("libmotionphoto.jniLite"));
+
   private static byte[] readAsset(Context context, String name) throws IOException {
     try (InputStream in = context.getAssets().open(name);
         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -65,6 +73,7 @@ public class HeifLosslessBuildDeviceTest {
 
   @Test
   public void builtHeicMotionPhoto_decodesPixelIdenticalOnPlatformDecoder() throws Exception {
+    assumeFalse("Builder/extractor are not part of the Lite JNI build", JNI_LITE);
     Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
     Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
     byte[] heic = readAsset(testContext, "motion_photo_photo_only.heic");
@@ -111,5 +120,30 @@ public class HeifLosslessBuildDeviceTest {
     built.delete();
     still.delete();
     video.delete();
+  }
+
+  @Test
+  public void liteJni_builderAndExtractorThrowUnsupported_detectionWorks() throws Exception {
+    assumeTrue("Only for the Lite JNI build", JNI_LITE);
+    Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+    Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    byte[] heic = readAsset(testContext, "motion_photo_photo_only.heic");
+    byte[] mp4 = readAsset(testContext, "motion_photo_video_only.mp4");
+    File built = new File(appContext.getCacheDir(), "lite_unsupported.MP.heic");
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> MotionPhotoBuilder.buildFromMemory(heic, mp4, null, built.getAbsolutePath(), null));
+
+    File motionPhoto = new File(appContext.getCacheDir(), "lite_detect.MP.heic");
+    Files.write(
+        motionPhoto.toPath(), readAsset(testContext, "motion_photo_single_video_track.MP.heic"));
+    MotionPhotoExtractor.Params params = new MotionPhotoExtractor.Params();
+    params.motionPhotoFile = motionPhoto.getAbsolutePath();
+    params.videoOutput = new File(appContext.getCacheDir(), "lite_video.mp4").getAbsolutePath();
+    assertThrows(
+        UnsupportedOperationException.class, () -> MotionPhotoExtractor.extract(params, null));
+
+    assertTrue(MetadataEngine.isMotionPhoto(MetadataEngine.parseMetadata(motionPhoto.getPath())));
+    motionPhoto.delete();
   }
 }

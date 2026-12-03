@@ -44,6 +44,10 @@ android {
         targetSdk 34
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        if (jniLite) {
+            // Read by instrumented tests via InstrumentationRegistry.getArguments().
+            testInstrumentationRunnerArgument "libmotionphoto.jniLite", "true"
+        }
         consumerProguardFiles 'consumer-rules.pro'
 
         externalNativeBuild {

@@ -102,3 +102,14 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           JAVA_HOME="$JAVA_HOME_21_X64" "$RUNNER_TEMP/gradle-${GRADLE_VERSION}/bin/gradle" \
             -p samples/android :libmotionphoto:testDebugUnitTest :app:testDebugUnitTest
+
+      - name: Build & Test Lite JNI (Gradle Robolectric)
+        if: runner.os == 'Linux' && matrix.deps_mode == 'system'
+        env:
+          GRADLE_VERSION: 8.14.4
+        run: |
+          rm -rf build
+          ./build.sh -DLIBMOTIONPHOTO_USE_SYSTEM_DEPS=ON -DLIBMOTIONPHOTO_JNI_LITE=ON
+          ./build/bin/motion_photo_lite_tests
+          JAVA_HOME="$JAVA_HOME_21_X64" "$RUNNER_TEMP/gradle-${GRADLE_VERSION}/bin/gradle" \
+            -p samples/android -Plibmotionphoto.jniLite=true :libmotionphoto:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks

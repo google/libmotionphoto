@@ -27,7 +27,8 @@ public class MotionPhotoBuilder {
   }
 
   public static int build(Params params, MotionPhotoJni.OutputCallback callback) {
-    return MotionPhotoJni.builder(params, callback);
+    return MotionPhotoJni.callFullOnly(
+        "MotionPhotoBuilder.build", () -> MotionPhotoJni.builder(params, callback));
   }
 
   public static int buildFromMemory(
@@ -46,7 +47,10 @@ public class MotionPhotoBuilder {
       long presentationTimestampUs,
       String outputImageFile,
       MotionPhotoJni.OutputCallback callback) {
-    return MotionPhotoJni.builderFromMemory(
-        imageBytes, videoBytes, momentsXmp, presentationTimestampUs, outputImageFile, callback);
+    return MotionPhotoJni.callFullOnly(
+        "MotionPhotoBuilder.buildFromMemory",
+        () ->
+            MotionPhotoJni.builderFromMemory(
+                imageBytes, videoBytes, momentsXmp, presentationTimestampUs, outputImageFile, callback));
   }
 }

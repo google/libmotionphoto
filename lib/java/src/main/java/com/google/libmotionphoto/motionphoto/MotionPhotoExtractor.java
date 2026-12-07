@@ -23,6 +23,7 @@ public class MotionPhotoExtractor {
   }
 
   public static int extract(Params params, MotionPhotoJni.OutputCallback callback) {
-    return MotionPhotoJni.extractor(params, callback);
+    return MotionPhotoJni.callFullOnly(
+        "MotionPhotoExtractor.extract", () -> MotionPhotoJni.extractor(params, callback));
   }
 }

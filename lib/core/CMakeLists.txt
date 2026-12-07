@@ -26,6 +26,14 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # May be enabled directly or by target-specific Lite options.
 option(LIBMOTIONPHOTO_LITE
     "Build internal/test targets in read-only Lite mode (no mp4v2/builder)" OFF)
+# Lite JNI builds libmotion_photo_jni.so with only the read-only entry
+# points (MetadataEngineJni + MotionPhotoJni.checker): no builder, no
+# file-writing extractor, no mp4v2.
+option(LIBMOTIONPHOTO_JNI_LITE
+    "Build libmotion_photo_jni with detection + extraction entry points only" OFF)
+if (LIBMOTIONPHOTO_JNI_LITE)
+  set(LIBMOTIONPHOTO_LITE ON)
+endif()
 find_package(Protobuf CONFIG QUIET)
 if (NOT Protobuf_FOUND)
   find_package(Protobuf REQUIRED)
@@ -348,34 +356,49 @@ if (NOT ANDROID)
   endif()
 endif()
 
-# JNI Library (requires builder in Base; skipped in read-only Lite base mode)
-if (NOT LIBMOTIONPHOTO_LITE)
+# JNI Library (omitted in Base Lite mode unless LIBMOTIONPHOTO_JNI_LITE=ON)
+if (NOT LIBMOTIONPHOTO_LITE OR LIBMOTIONPHOTO_JNI_LITE)
+  if (LIBMOTIONPHOTO_JNI_LITE)
+    set(MOTION_PHOTO_JNI_FEATURE_LIBS motion_photo_checker_lib)
+  else()
+    set(MOTION_PHOTO_JNI_FEATURE_LIBS motion_photo_builder_lib motion_photo_checker_lib motion_photo_extractor_lib)
+  endif()
   if (ANDROID)
     add_library(motion_photo_jni SHARED motion_photo/src/motion_photo_jni/motion_photo_jni.cc)
     target_link_libraries(motion_photo_jni PRIVATE
-        motion_photo_builder_lib
-        motion_photo_checker_lib
-        motion_photo_extractor_lib
+        ${MOTION_PHOTO_JNI_FEATURE_LIBS}
         motion_photo
         protobuf::libprotobuf-lite
         $<$<TARGET_EXISTS:absl::log_internal_check_op>:absl::log_internal_check_op>
     )
-    target_link_options(motion_photo_jni PRIVATE "-Wl,-z,max-page-size=16384")
+    if (LIBMOTIONPHOTO_JNI_LITE)
+      set(LIBMOTIONPHOTO_JNI_LITE_LINK_OPTIONS "${LIBMOTIONPHOTO_LITE_LINK_OPTIONS}"
+          CACHE STRING "Extra linker options for the Android Lite libmotion_photo_jni")
+      # Export only Java_* (JNI_OnLoad is not defined, so it must not be listed:
+      # the NDK links with --no-undefined-version).
+      libmotionphoto_configure_lite_shared(motion_photo_jni
+          "${CMAKE_CURRENT_SOURCE_DIR}/motion_photo/src/motion_photo_jni/jni_exports.map"
+          ANDROID_LINK_OPTIONS ${LIBMOTIONPHOTO_JNI_LITE_LINK_OPTIONS})
+    else()
+      target_link_options(motion_photo_jni PRIVATE "-Wl,-z,max-page-size=16384")
+    endif()
   else()
     find_package(JNI REQUIRED)
     if (JNI_FOUND)
       add_library(motion_photo_jni SHARED motion_photo/src/motion_photo_jni/motion_photo_jni.cc)
       target_include_directories(motion_photo_jni PRIVATE ${JNI_INCLUDE_DIRS})
       target_link_libraries(motion_photo_jni PRIVATE
-          motion_photo_builder_lib
-          motion_photo_checker_lib
-          motion_photo_extractor_lib
+          ${MOTION_PHOTO_JNI_FEATURE_LIBS}
           motion_photo
           protobuf::libprotobuf-lite
           $<$<TARGET_EXISTS:absl::log_internal_check_op>:absl::log_internal_check_op>
           ${JNI_LIBRARIES}
       )
     endif()
+  endif()
+
+  if (TARGET motion_photo_jni)
+    target_compile_definitions(motion_photo_jni PRIVATE $<$<BOOL:${LIBMOTIONPHOTO_JNI_LITE}>:LIBMOTIONPHOTO_JNI_LITE>)
   endif()
 endif()
 

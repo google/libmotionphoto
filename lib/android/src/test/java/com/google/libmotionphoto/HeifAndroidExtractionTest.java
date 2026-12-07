@@ -17,7 +17,10 @@ package com.google.libmotionphoto;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
 import android.content.Intent;
@@ -27,6 +30,7 @@ import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.google.libmotionphoto.motionphoto.MetadataEngine;
+import com.google.libmotionphoto.motionphoto.MotionPhotoBuilder;
 import com.google.libmotionphoto.motionphoto.MotionPhotoExtractor;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -44,6 +48,9 @@ import org.robolectric.annotation.Config;
 @RunWith(AndroidJUnit4.class)
 @Config(sdk = 34)
 public class HeifAndroidExtractionTest {
+
+  /** Set by Gradle when testing the Lite libmotion_photo_jni.so (no builder/extractor). */
+  private static final boolean JNI_LITE = Boolean.getBoolean("libmotionphoto.jniLite");
 
   private Context context;
   private File heicMotionPhotoFile;
@@ -107,6 +114,7 @@ public class HeifAndroidExtractionTest {
   @Test
   public void motionPhotoExtractorService_extractsHeicStillVideoAndMetadataInAndroidCacheDir()
       throws Exception {
+    assumeFalse("Extractor is not part of the Lite JNI build", JNI_LITE);
     MotionPhotoExtractorService extractorServiceInstance = new MotionPhotoExtractorService();
     IBinder extractorBinder = extractorServiceInstance.onBind(new Intent());
     IMotionPhotoExtractorService extractorService =
@@ -161,6 +169,7 @@ public class HeifAndroidExtractionTest {
 
   @Test
   public void motionPhotoExtractorAndMetadataEngine_extractHeicDirectlyViaJni() throws Exception {
+    assumeFalse("Extractor is not part of the Lite JNI build", JNI_LITE);
     File cacheDir = context.getCacheDir();
     File outStillHeic = new File(cacheDir, "android_jni_extracted_still.heic");
     File outVideoMp4 = new File(cacheDir, "android_jni_extracted_video.mp4");
@@ -192,6 +201,27 @@ public class HeifAndroidExtractionTest {
     outStillHeic.delete();
     outVideoMp4.delete();
     outMetadataXml.delete();
+    outEngineMetaXml.delete();
+  }
+
+  @Test
+  public void liteJni_builderAndExtractorThrowUnsupported_metadataEngineWorks() throws Exception {
+    assumeTrue("Only for the Lite JNI build", JNI_LITE);
+    File outEngineMetaXml = new File(context.getCacheDir(), "android_lite_engine_metadata.xml");
+
+    MotionPhotoExtractor.Params params = new MotionPhotoExtractor.Params();
+    params.motionPhotoFile = heicMotionPhotoFile.getAbsolutePath();
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> MotionPhotoExtractor.extract(params, message -> {}));
+    assertThrows(
+        UnsupportedOperationException.class,
+        () -> MotionPhotoBuilder.build(new MotionPhotoBuilder.Params(), message -> {}));
+
+    assertTrue(
+        MetadataEngine.extractMetadata(
+            heicMotionPhotoFile.getAbsolutePath(), outEngineMetaXml.getAbsolutePath()));
+    assertTrue(outEngineMetaXml.length() > 0L);
     outEngineMetaXml.delete();
   }
 }

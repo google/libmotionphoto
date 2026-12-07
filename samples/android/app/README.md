@@ -53,6 +53,14 @@ cd ..
 
 This will compile the JNI library (using the prebuilt dependencies) and package the APK under `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+To build the read-only Lite JNI variant (`LIBMOTIONPHOTO_JNI_LITE=ON`, detection + metadata/offset/AGTM extraction + validation only):
+
+```bash
+./gradlew assembleRelease -Plibmotionphoto.jniLite=true
+```
+
+Lite Gradle builds automatically use `external/install_lite_arm64-v8a/` when present and otherwise fall back to `external/install_arm64-v8a/`.
+
 ### 3. Install the App
 
 Install the APK to your connected device using `adb`:

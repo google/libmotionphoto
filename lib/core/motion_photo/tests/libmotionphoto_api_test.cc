@@ -454,6 +454,7 @@ TEST(LibMotionPhotoApiTest, ExtractAgtmFromMemoryValid) {
   EXPECT_NE(output_json.find("hdrReferenceWhite"), std::string::npos);
 }
 
+#ifndef LIBMOTIONPHOTO_LITE  // Builder API is not part of the Lite build.
 // 6. Test BuildMotionPhotoFromFile
 TEST(LibMotionPhotoApiTest, BuildMotionPhotoFromFileValid) {
   std::string image_path =
@@ -524,6 +525,7 @@ TEST(LibMotionPhotoApiTest, BuildMotionPhotoFromMemoryTimestampPropagates) {
   EXPECT_EQ(CheckMotionPhotoFromFile(default_out), 0);
   fs::remove_all(test_dir);
 }
+#endif  // LIBMOTIONPHOTO_LITE
 
 // 7. Test GetLibMotionPhotoVersion
 TEST(LibMotionPhotoApiTest, GetLibMotionPhotoVersion) {
@@ -770,6 +772,7 @@ TEST(LibMotionPhotoApiTest,
   fs::remove_all(test_dir);
 }
 
+#ifndef LIBMOTIONPHOTO_LITE  // Builder API is not part of the Lite build.
 TEST(LibMotionPhotoApiTest, BuildsParsesChecksAndExtractsAvifAndMultiExtent) {
   const char* test_tmpdir = std::getenv("TEST_TMPDIR");
   fs::path base_dir = (test_tmpdir != nullptr && test_tmpdir[0] != '\0')
@@ -1070,6 +1073,7 @@ TEST(LibMotionPhotoApiTest, BuildsParsesChecksAndExtractsAvifAndMultiExtent) {
 
   fs::remove_all(test_dir);
 }
+#endif  // LIBMOTIONPHOTO_LITE
 
 TEST(LibMotionPhotoApiTest, LargeFdOverreadXmlLangAndParityRegression) {
   const char* test_tmpdir = std::getenv("TEST_TMPDIR");

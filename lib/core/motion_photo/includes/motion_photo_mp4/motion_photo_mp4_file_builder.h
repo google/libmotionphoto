@@ -16,8 +16,6 @@
 #include <cstdint>
 #define MOTION_PHOTO_MP4_MOTION_PHOTO_MP4_FILE_BUILDER_H_  // NOLINT
 
-#include <mp4v2/mp4v2.h>
-
 #include <string>
 #include <vector>
 
@@ -88,7 +86,7 @@ class MotionPhotoMp4FileBuilder {
   bool OpenFileIfNeeded();
   image_io::MessageHandler* message_handler_;
   std::string working_file_name_;
-  MP4FileHandle file_handle_;
+  void* file_handle_;  // MP4FileHandle; keeps mp4v2 out of this header.
   bool open_file_failed_;
 };
 

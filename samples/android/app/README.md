@@ -20,10 +20,25 @@ Set the `ANDROID_NDK_HOME` environment variable to your Android NDK path, and ru
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/your/Android/Sdk/ndk/25.1.8937393
-../../external/build_deps_android.sh
+../external/build_deps_android.sh
 ```
 
 This will build Abseil and Protobuf for `arm64-v8a` and install them under `external/install_arm64-v8a/`.
+
+For read-only Lite builds, also build the size-optimized dependencies
+(`-Oz`, ThinLTO, hidden visibility) into `external/install_lite_arm64-v8a/`:
+
+```bash
+../external/build_deps_android.sh lite
+```
+
+Full builds always use the default dependencies under `external/install_arm64-v8a/`.
+The Lite archives contain ThinLTO bitcode, so build them with an NDK no newer
+than the `ndkVersion` in `lib/android/build.gradle` (26.1.10909125).
+The same Lite archives link cleanly with both `ANDROID_STL=c++_static` and
+`ANDROID_STL=c++_shared` (in `c++_shared` builds, CMake automatically omits the
+static `libc++abi` `__cxa_demangle` stub). You can override defaults via
+`ANDROID_ABI`, `ANDROID_MIN_SDK`, and `ANDROID_STL` environment variables.
 
 ### 2. Build the Android App
 

@@ -33,11 +33,10 @@ MIN_SDK="${ANDROID_MIN_SDK:-21}"
 STL="${ANDROID_STL:-c++_static}"
 
 # Usage: build_deps_android.sh [lite]
-# "lite" builds size-optimized target deps for the Lite JNI
-# (-Plibmotionphoto.jniLite=true / -DLIBMOTIONPHOTO_JNI_LITE=ON) and non-JNI
-# C++ Lite (-DLIBMOTIONPHOTO_CPP_LITE=ON) libraries into a separate prefix, so
-# the default (Full) deps are untouched. Static archives built here use the
-# same libc++ ABI headers for both ANDROID_STL=c++_static and c++_shared.
+# "lite" builds size-optimized target deps for read-only Lite libraries into a
+# separate prefix, so the default (Full) deps are untouched. Static archives
+# built here use the same libc++ ABI headers for both ANDROID_STL=c++_static
+# and c++_shared.
 TARGET_PREFIX="install"
 BUILD_SUFFIX=""
 TARGET_FLAGS=()

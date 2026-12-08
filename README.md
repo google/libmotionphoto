@@ -42,31 +42,29 @@ with zero internal engine leakage.
 ```cpp
 #include "libmotionphoto_api.h"
 
-// 1. Inspect container & metadata
-libmotionphoto::api::MotionPhotoInfo info =
-    libmotionphoto::api::ParseMotionPhotoFromFile("/path/to/IMG_MP.jpg");
-if (info.is_motion_photo) {
-  int64_t video_offset = info.video_offset;
-  int64_t video_length = info.video_length;
+// 1. Inspect container & metadata (available in Full and Lite)
+libmotionphoto::api::MotionPhotoMetadata metadata;
+if (libmotionphoto::api::ParseMotionPhotoFromFile("/path/to/IMG_MP.jpg", &metadata)) {
+  int64_t video_length = metadata.video_length;
+  int64_t timestamp_us = metadata.presentation_timestamp_us;
 }
 
-// 2. Validate compliance
-bool is_valid = libmotionphoto::api::CheckMotionPhotoFile("/path/to/IMG_MP.jpg");
+// 2. Validate compliance (available in Full and Lite; returns 0 on success)
+bool is_valid =
+    libmotionphoto::api::CheckMotionPhotoFromFile("/path/to/IMG_MP.jpg") == 0;
 
-// 3. Extract embedded MP4 video track
+// 3. Extract SMPTE ST 2094-50 (AGTM HDR) metadata (available in Full and Lite)
+std::string agtm_json;
+libmotionphoto::api::ExtractAgtmFromFile(
+    "/path/to/IMG_MP.jpg", [&](const std::string& json) { agtm_json += json; });
+
+// 4. Extract embedded MP4 video track (Full build only)
 bool extracted = libmotionphoto::api::ExtractVideoTrackFromFile(
     "/path/to/IMG_MP.jpg", "/path/to/extracted_video.mp4");
 
-// 4. Extract SMPTE ST 2094-50 (AGTM HDR) dynamic tone mapping metadata
-std::string agtm_json = libmotionphoto::api::ExtractAgtmFromFile("/path/to/IMG_MP.jpg");
-
-// 5. Author a new Motion Photo container
-libmotionphoto::api::MotionPhotoBuilderParams params;
-params.primary_image_file_name = "/path/to/still.jpg";
-params.primary_video_file_name = "/path/to/trailer.mp4";
-params.output_file_name = "/path/to/IMG_MP.jpg";
-params.presentation_timestamp_us = 500000;
-bool built = libmotionphoto::api::BuildMotionPhotoFromFile(params);
+// 5. Author a new Motion Photo container (Full build only; returns 0 on success)
+int status = libmotionphoto::api::BuildMotionPhotoFromFile(
+    "/path/to/still.jpg", "/path/to/trailer.mp4", "/path/to/IMG_MP.jpg", 500000);
 ```
 
 #### Building / Linking in C++
@@ -75,6 +73,44 @@ bool built = libmotionphoto::api::BuildMotionPhotoFromFile(params);
 
     ```cmake
     target_link_libraries(your_app PRIVATE motion_photo_api)
+    ```
+*   **Non-JNI C++ Lite Build (`-DLIBMOTIONPHOTO_LITE=ON`)**:
+
+    Builds read-only C++ targets (`motion_photo_api_lite` static for in-tree /
+    `add_subdirectory` consumers and `libmotion_photo_lite.so` / `.dylib` shared)
+    covering detection/parsing, validation, AGTM extraction, and version queries —
+    with no JNI, no builder, no file-writing extractor, and no `mp4v2`. The shared
+    library exports only the 10 public `libmotionphoto::api::*` symbols and
+    defines `LIBMOTIONPHOTO_LITE` publicly so Full-only declarations are guarded
+    at compile time.
+
+    > **Android STL ABI note:** Because `libmotionphoto_api.h` passes C++ STL
+    > types (`std::string`, `std::vector`, `std::function`) across the library
+    > boundary, **`-DANDROID_STL=c++_shared` is required** when linking
+    > `libmotion_photo_lite.so` into multi-`.so` Android applications.
+    > `-DANDROID_STL=c++_static` is only safe for single-STL/same-NDK binaries
+    > or when linking the static `motion_photo_api_lite` archive directly into
+    > your own single final `.so`.
+
+    ```bash
+    # Host Linux / macOS
+    cmake -S . -B build_lite -DCMAKE_BUILD_TYPE=Release -DLIBMOTIONPHOTO_LITE=ON
+    cmake --build build_lite -j
+    ./build_lite/bin/motion_photo_cpp_lite_tests
+
+    # Android arm64-v8a (build ThinLTO Lite deps first via
+    # samples/android/external/build_deps_android.sh lite using NDK <= 26.1.10909125)
+    cmake -S . -B build_android_lite \
+      -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+      -DANDROID_ABI=arm64-v8a \
+      -DANDROID_PLATFORM=android-26 \
+      -DANDROID_STL=c++_shared \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DLIBMOTIONPHOTO_LITE=ON \
+      -DCMAKE_PREFIX_PATH="$PWD/samples/android/external/install_lite_arm64-v8a" \
+      -DCMAKE_FIND_ROOT_PATH="$PWD/samples/android/external/install_lite_arm64-v8a" \
+      -DHOST_PROTOC_EXECUTABLE="$PWD/samples/android/external/install_host/bin/protoc"
+    cmake --build build_android_lite --target motion_photo_lite -j
     ```
 *   **Bazel / Google3**:
 

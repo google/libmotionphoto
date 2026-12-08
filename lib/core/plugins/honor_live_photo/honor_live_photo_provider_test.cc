@@ -224,6 +224,7 @@ TEST(HonorLivePhotoProviderTest, EndToEndHonorJpegSplitAndExtract) {
       full_file.data(), full_file.size(), &disabled_meta, nullptr,
       disabled_opts));
 
+#ifndef LIBMOTIONPHOTO_LITE
   const std::string in_path = "/tmp/honor_test_input.jpg";
   const std::string out_img = "/tmp/honor_test_primary.jpg";
   const std::string out_vid = "/tmp/honor_test_video.mp4";
@@ -252,6 +253,7 @@ TEST(HonorLivePhotoProviderTest, EndToEndHonorJpegSplitAndExtract) {
   std::remove(in_path.c_str());
   std::remove(out_img.c_str());
   std::remove(out_vid.c_str());
+#endif  // !LIBMOTIONPHOTO_LITE
 }
 
 TEST(HonorLivePhotoProviderTest, RejectsMalformedTlvAndLiveFootersSafely) {

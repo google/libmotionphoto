@@ -76,6 +76,48 @@ jobs:
         run: |
           ./test.sh
 
+      - name: Build & Test Non-JNI C++ Lite Target (-DLIBMOTIONPHOTO_LITE=ON)
+        env:
+          DEPS_MODE: ${{ matrix.deps_mode }}
+        run: |
+          if [ "$DEPS_MODE" = "fetchcontent" ]; then
+            LITE_DEPS_ARGS="-DLIBMOTIONPHOTO_USE_SYSTEM_DEPS=OFF -DLIBMOTIONPHOTO_DOWNLOAD_DEPS=ON"
+          else
+            LITE_DEPS_ARGS="-DLIBMOTIONPHOTO_USE_SYSTEM_DEPS=ON"
+          fi
+          cmake -S . -B build_lite -DCMAKE_BUILD_TYPE=Release -DLIBMOTIONPHOTO_LITE=ON $LITE_DEPS_ARGS
+          JOBS=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+          cmake --build build_lite -j"$JOBS"
+          ./build_lite/bin/motion_photo_cpp_lite_tests
+          ./build_lite/bin/motion_photo_lite_tests
+          test ! -e build_lite/lib/core/libmotion_photo_jni.so
+          test ! -e build_lite/lib/core/libmotion_photo_jni.dylib
+          if [ "${RUNNER_OS}" = "Linux" ]; then
+            SYMS=$(nm -D --defined-only build_lite/lib/core/libmotion_photo_lite.so | awk '$2 ~ /^[A-Z]$/ {print $3}')
+          else
+            SYMS=$(nm -gU build_lite/lib/core/libmotion_photo_lite.dylib | awk '$2 ~ /^[A-Z]$/ {print $3}')
+          fi
+          echo "$SYMS"
+          test "$(echo "$SYMS" | wc -l | tr -d ' ')" -eq 10
+          test "$(echo "$SYMS" | grep -c 'libmotionphoto3api')" -eq 10
+          test -z "$(echo "$SYMS" | grep -E 'Java_|protobuf|absl|api_internal|cxa_demangle|modp_b64' || true)"
+          cmake --install build_lite --prefix build_lite_install
+          test ! -e build_lite_install/lib/libmotion_photo_api_lite.a
+          c++ -std=c++17 -DLIBMOTIONPHOTO_LITE -Ibuild_lite_install/include/libmotionphoto \
+            -x c++ - -Lbuild_lite_install/lib -Wl,-rpath,"$PWD/build_lite_install/lib" \
+            -lmotion_photo_lite -o build_lite_install/smoke <<'EOF'
+          #include <iostream>
+          #include "libmotionphoto_api.h"
+          int main() {
+            libmotionphoto::api::MotionPhotoMetadata meta;
+            bool ok = libmotionphoto::api::ParseMotionPhotoFromFile(
+                "lib/core/motion_photo/testdata/motion_photo_single_video_track.MP.jpg", &meta);
+            return (ok && meta.is_motion_photo &&
+                    libmotionphoto::api::GetLibMotionPhotoVersion() == "1.0.0") ? 0 : 1;
+          }
+          EOF
+          ./build_lite_install/smoke
+
       - name: Run Android Gradle Unit Tests (Robolectric SDK 34 + AIDL Services + JNI)
         if: runner.os == 'Linux' && matrix.deps_mode == 'system'
         env:

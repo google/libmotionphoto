@@ -132,6 +132,7 @@ TEST(LibMotionPhotoApiTest, CheckMotionPhotoFromFdAndMemoryValid) {
   EXPECT_EQ(CheckMotionPhotoFromMemory(buffer.data(), buffer.size()), 0);
 }
 
+#ifndef LIBMOTIONPHOTO_LITE  // File-writing extraction is Full-only.
 // 4. Test ExtractPrimaryImage with File, Fd, and Memory
 TEST(LibMotionPhotoApiTest, ExtractPrimaryImageTriadValid) {
   std::string input_path =
@@ -420,6 +421,7 @@ TEST(LibMotionPhotoApiTest, ExtractHeicTriadValid) {
 
   fs::remove_all(test_dir);
 }
+#endif  // !LIBMOTIONPHOTO_LITE
 
 // 7. Test ExtractAgtm with File, Fd, and Memory
 TEST(LibMotionPhotoApiTest, ExtractAgtmFromFileAndFdValid) {
@@ -454,6 +456,7 @@ TEST(LibMotionPhotoApiTest, ExtractAgtmFromMemoryValid) {
   EXPECT_NE(output_json.find("hdrReferenceWhite"), std::string::npos);
 }
 
+#ifndef LIBMOTIONPHOTO_LITE  // Builder API is Full-only.
 // 6. Test BuildMotionPhotoFromFile
 TEST(LibMotionPhotoApiTest, BuildMotionPhotoFromFileValid) {
   std::string image_path =
@@ -524,6 +527,7 @@ TEST(LibMotionPhotoApiTest, BuildMotionPhotoFromMemoryTimestampPropagates) {
   EXPECT_EQ(CheckMotionPhotoFromFile(default_out), 0);
   fs::remove_all(test_dir);
 }
+#endif  // !LIBMOTIONPHOTO_LITE
 
 // 7. Test GetLibMotionPhotoVersion
 TEST(LibMotionPhotoApiTest, GetLibMotionPhotoVersion) {
@@ -721,6 +725,7 @@ TEST(LibMotionPhotoApiTest, LargeTrailerZeroCopyDetectionFromFdAndMemory) {
   EXPECT_EQ(fd_meta.video_length, static_cast<int64_t>(kLargeTrailerSize));
 }
 
+#ifndef LIBMOTIONPHOTO_LITE  // File-writing extraction and builder are Full-only.
 TEST(LibMotionPhotoApiTest,
      ExtractPrimaryImageHeic_SingleTrackAndMpvdBeforeMeta) {
   const char* test_tmpdir = std::getenv("TEST_TMPDIR");
@@ -1070,6 +1075,7 @@ TEST(LibMotionPhotoApiTest, BuildsParsesChecksAndExtractsAvifAndMultiExtent) {
 
   fs::remove_all(test_dir);
 }
+#endif  // !LIBMOTIONPHOTO_LITE
 
 TEST(LibMotionPhotoApiTest, LargeFdOverreadXmlLangAndParityRegression) {
   const char* test_tmpdir = std::getenv("TEST_TMPDIR");
@@ -1254,6 +1260,7 @@ TEST(LibMotionPhotoApiTest, LargeFdOverreadXmlLangAndParityRegression) {
       CheckMotionPhotoFromMemory(invalid_large.data(), invalid_large.size()),
       0);
 
+#ifndef LIBMOTIONPHOTO_LITE
   // ExtractMotionPhoto File/Fd/Memory must produce byte-for-byte identical
   // still image and stripped MP4 video.
   const std::string ref_heic =
@@ -1335,6 +1342,7 @@ TEST(LibMotionPhotoApiTest, LargeFdOverreadXmlLangAndParityRegression) {
             read_bytes(jp_fd.video_output_path));
   EXPECT_EQ(read_bytes(jp_fd.video_output_path),
             read_bytes(jp_mem.video_output_path));
+#endif  // !LIBMOTIONPHOTO_LITE
 
   // SniffFileType must not scan past a truncated non-zero 'ftyp' box_size < 16.
   const uint8_t truncated_mif1[] = {0, 0, 0, 12, 'f', 't', 'y', 'p',

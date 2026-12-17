@@ -19,6 +19,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <locale>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,7 +30,8 @@ namespace motion_photo {
 
 namespace {
 
-// SMPTE ST 2094-50 bitstream constants and scaling factors (SMPTE ST 2094-50 §6).
+// SMPTE ST 2094-50 bitstream constants and scaling factors (SMPTE ST 2094-50
+// §6).
 constexpr float kDefaultHdrReferenceWhite = 203.0f;
 constexpr float kHdrRefWhiteScale = 5.0f;
 constexpr float kMaxRefWhiteScaled = 50000.0f;
@@ -92,30 +95,36 @@ class BitReader {
   size_t bit_pos_;
 };
 
+std::string FormatFloat(float value) {
+  std::ostringstream ss;
+  ss.imbue(std::locale::classic());
+  ss << std::fixed << value;
+  return ss.str();
+}
+
 }  // namespace
 
 std::string AgtmToJson(const AgtmDynamicMetadata& meta) {
   std::string json = "{\n";
-  json +=
-      "  \"hdrReferenceWhite\": " + std::to_string(meta.hdr_reference_white) +
-      ",\n";
+  json += "  \"hdrReferenceWhite\": " + FormatFloat(meta.hdr_reference_white) +
+          ",\n";
   json += "  \"hasAdaptiveToneMap\": " +
           std::string(meta.has_adaptive_tone_map_flag ? "true" : "false") +
           ",\n";
   json += "  \"baselineHdrHeadroom\": " +
-          std::to_string(meta.baseline_hdr_headroom_log2) + ",\n";
+          FormatFloat(meta.baseline_hdr_headroom_log2) + ",\n";
   json += "  \"useReferenceWhiteToneMapping\": " +
           std::string(meta.use_reference_white_tone_mapping_flag ? "true"
                                                                  : "false");
   if (!meta.rules.empty()) {
     json += ",\n  \"headroomAdaptiveToneMap\": {\n";
     json += "    \"alternateHdrHeadroom\": " +
-            std::to_string(meta.rules[0].alternate_hdr_headroom_log2) + ",\n";
+            FormatFloat(meta.rules[0].alternate_hdr_headroom_log2) + ",\n";
     json += "    \"curve\": [\n";
     for (size_t i = 0; i < meta.rules[0].curve.size(); ++i) {
       const auto& cp = meta.rules[0].curve[i];
-      json += "      {\"x\": " + std::to_string(cp.x) +
-              ", \"y\": " + std::to_string(cp.y) + "}";
+      json += "      {\"x\": " + FormatFloat(cp.x) +
+              ", \"y\": " + FormatFloat(cp.y) + "}";
       if (i + 1 < meta.rules[0].curve.size()) json += ",";
       json += "\n";
     }
@@ -154,8 +163,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
     }
   }
 
-  // If no T.35 header was found, verify if it's a valid SMPTE ST 2094-50 bitstream.
-  // In SMPTE ST 2094-50, the first byte contains:
+  // If no T.35 header was found, verify if it's a valid SMPTE ST 2094-50
+  // bitstream. In SMPTE ST 2094-50, the first byte contains:
   //   application_version (3 bits): must be 0
   //   minimum_application_version (3 bits): must be 0
   //   reserved (2 bits)
@@ -202,7 +211,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
     if (!reader.HasBits(16)) return false;
     uint32_t ref_white_scaled = reader.ReadBits(16);
     out_metadata->hdr_reference_white =
-        std::max(1.0f, std::min(kMaxRefWhiteScaled, static_cast<float>(ref_white_scaled))) /
+        std::max(1.0f, std::min(kMaxRefWhiteScaled,
+                                static_cast<float>(ref_white_scaled))) /
         kHdrRefWhiteScale;
   }
 
@@ -221,7 +231,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
 
   uint32_t baseline_headroom_scaled = reader.ReadBits(16);
   out_metadata->baseline_hdr_headroom_log2 =
-      std::min(kMaxHeadroomScaled, static_cast<float>(baseline_headroom_scaled)) /
+      std::min(kMaxHeadroomScaled,
+               static_cast<float>(baseline_headroom_scaled)) /
       kHdrHeadroomScale;
   bool use_rwtm = (reader.ReadBit() == 1);
   out_metadata->use_reference_white_tone_mapping_flag = use_rwtm;
@@ -234,7 +245,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
     return true;
   }
 
-  uint32_t num_alternate_images = std::min(reader.ReadBits(3), kMaxAlternateImages);
+  uint32_t num_alternate_images =
+      std::min(reader.ReadBits(3), kMaxAlternateImages);
   uint32_t mode = reader.ReadBits(2);
   bool has_common_mix = (reader.ReadBit() == 1);
   bool has_common_curve = (reader.ReadBit() == 1);
@@ -243,7 +255,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
     if (!reader.HasBits(8 * 16)) return false;
     for (int i = 0; i < 8; ++i) {
       out_metadata->gain_application_space_chromaticities[i] =
-          std::min(kMaxChromaticitiesScaled, static_cast<float>(reader.ReadBits(16))) /
+          std::min(kMaxChromaticitiesScaled,
+                   static_cast<float>(reader.ReadBits(16))) /
           kChromaticitiesScale;
     }
   }
@@ -253,7 +266,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
     AgtmToneMappingRule rule;
     uint32_t alt_headroom_scaled = reader.ReadBits(16);
     rule.alternate_hdr_headroom_log2 =
-        std::min(kMaxHeadroomScaled, static_cast<float>(alt_headroom_scaled)) / kHdrHeadroomScale;
+        std::min(kMaxHeadroomScaled, static_cast<float>(alt_headroom_scaled)) /
+        kHdrHeadroomScale;
 
     if (a == 0 || !has_common_mix) {
       if (!reader.HasBits(2)) break;
@@ -304,7 +318,8 @@ bool ParseAgtmPayload(const uint8_t* bytes, size_t num_bytes,
                               : -1.0f;
     for (auto& cp : rule.curve) {
       if (!reader.HasBits(16)) break;
-      cp.y = (static_cast<float>(reader.ReadBits(16)) / kControlPointYScale) * expected_sign;
+      cp.y = (static_cast<float>(reader.ReadBits(16)) / kControlPointYScale) *
+             expected_sign;
     }
 
     if (!rule.use_pchip_slope) {

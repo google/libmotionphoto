@@ -14,6 +14,8 @@
 
 #include "motion_photo/camera_metadata_writer.h"
 
+#include <string>
+
 #include "image_io/xmp/xmp_helpers.h"
 
 namespace libmotionphoto {
@@ -34,7 +36,7 @@ bool MaybeWriteAttributeNameAndValue(const std::string& name,
                                      const MetadataValue<T>& value,
                                      XmlWriter* writer) {
   if (value.IsValid()) {
-    writer->WriteAttributeNameAndValue(name, value.GetValue());
+    writer->WriteAttributeNameAndValue(name, std::to_string(value.GetValue()));
     return true;
   }
   return false;

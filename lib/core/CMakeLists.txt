@@ -270,6 +270,7 @@ if (LIBMOTIONPHOTO_LITE)
   if (NOT ANDROID)
     # Read-only C++ unit tests against the Lite static closure.
     add_executable(motion_photo_lite_tests ${MOTION_PHOTO_BASE_TEST_SOURCES})
+    target_compile_options(motion_photo_lite_tests PRIVATE -frtti)
     target_include_directories(motion_photo_lite_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.. motion_photo/includes ${CMAKE_CURRENT_BINARY_DIR})
     target_link_libraries(motion_photo_lite_tests PRIVATE
         motion_photo_api_lite

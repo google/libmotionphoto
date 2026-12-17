@@ -14,6 +14,10 @@
 
 #include "motion_photo/video_metadata_writer.h"
 
+#include <locale>
+#include <sstream>
+#include <string>
+
 #include "image_io/xmp/xmp_helpers.h"
 #include "image_io/xmp/xmp_rdf_constants.h"
 
@@ -45,9 +49,16 @@ string Name(const string& prefix, const string& suffix) {
   return JoinPrefixAndName(prefix, suffix);
 }
 
+string FormatScore(float score) {
+  std::ostringstream ss;
+  ss.imbue(std::locale::classic());
+  ss << score;
+  return ss.str();
+}
+
 void WriteStabilizedFlag(XmlWriter* writer, bool is_stablized) {
   writer->WriteAttributeNameAndValue(Name(kPrefix, kStabilized),
-                                     is_stablized ? "1" : "0");
+                                     string(is_stablized ? "1" : "0"));
 }
 
 void WriteFlags(XmlWriter* writer, const MetadataFlagsDescriptor& flags) {
@@ -67,12 +78,14 @@ void WriteFrame(XmlWriter* writer, const FrameScoreDescriptor& frame,
                 bool is_sample) {
   writer->StartWritingElement(Name(kPrefix, kFrame));
   if (is_sample) {
-    writer->WriteAttributeNameAndValue(Name(kPrefix, kScore), "SCORE");
-    writer->WriteAttributeNameAndValue(Name(kPrefix, kTime), "TIME");
+    writer->WriteAttributeNameAndValue(Name(kPrefix, kScore), string("SCORE"));
+    writer->WriteAttributeNameAndValue(Name(kPrefix, kTime), string("TIME"));
   } else {
-    writer->WriteAttributeNameAndValue(Name(kPrefix, kScore), frame.GetScore());
-    writer->WriteAttributeNameAndValue(Name(kPrefix, kTime),
-                                       frame.GetPresentationTimestampUs());
+    writer->WriteAttributeNameAndValue(Name(kPrefix, kScore),
+                                       FormatScore(frame.GetScore()));
+    writer->WriteAttributeNameAndValue(
+        Name(kPrefix, kTime),
+        std::to_string(frame.GetPresentationTimestampUs()));
   }
   writer->FinishWritingElement();
 }
@@ -81,7 +94,7 @@ void WriteScores(XmlWriter* writer, const ScoreDescriptor& scores,
                  bool is_sample) {
   auto scores_depth = writer->StartWritingElement(Name(kPrefix, kScores));
   writer->WriteAttributeNameAndValue(Name(kPrefix, kModelVersion),
-                                     scores.GetModelVersion());
+                                     std::to_string(scores.GetModelVersion()));
   writer->StartWritingElement(Name(kPrefix, kPrimaryImage));
   WriteFrame(writer, scores.GetPrimaryImageFrameScoreDescriptor(), is_sample);
   writer->FinishWritingElement();

@@ -495,6 +495,7 @@ TEST(LegacyMicroVideoProviderTest,
   EXPECT_EQ(offset_in_block, 16u);
   EXPECT_EQ(length, mp4.size());
 
+#ifndef LIBMOTIONPHOTO_LITE
   // End-to-end extraction on a synthetic Xiaomi MVIMG JPEG with 16-byte drift
   // before ftyp.
   std::string xmp_content =
@@ -524,6 +525,7 @@ TEST(LegacyMicroVideoProviderTest,
                                      std::istreambuf_iterator<char>());
   std::remove(out_vid.c_str());
   EXPECT_TRUE(extracted_vid == mp4);
+#endif  // !LIBMOTIONPHOTO_LITE
 }
 
 }  // namespace motion_photo

@@ -286,6 +286,7 @@ TEST(OplusOliveProviderTest, EndToEndOplusJpegExtractsCleanMp4WithoutJxrsTail) {
       full_file.data(), full_file.size(), &disabled_meta, nullptr,
       disabled_opts));
 
+#ifndef LIBMOTIONPHOTO_LITE
   // Verify primary image and video track extraction.
   const std::string in_path = "/tmp/oplus_test_input.jpg";
   const std::string out_img = "/tmp/oplus_test_primary.jpg";
@@ -315,6 +316,7 @@ TEST(OplusOliveProviderTest, EndToEndOplusJpegExtractsCleanMp4WithoutJxrsTail) {
   std::remove(in_path.c_str());
   std::remove(out_img.c_str());
   std::remove(out_vid.c_str());
+#endif  // !LIBMOTIONPHOTO_LITE
 }
 
 TEST(OplusOliveProviderTest, RejectsNonMp4JxrsTrailerSafely) {

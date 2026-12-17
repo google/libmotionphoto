@@ -40,6 +40,15 @@ void JpegScanner::Run(DataSource* data_source,
 }
 
 void JpegScanner::FindAndProcessSegments() {
+  if (!current_segment_) {
+    if (message_handler_) {
+      message_handler_->ReportMessage(
+          Message::kDecodingError,
+          "JPegScanner: The data source does not contain JPEG data");
+    }
+    SetErrorAndDone();
+    return;
+  }
   auto byte0 = current_segment_->GetValidatedByte(0);
   auto byte1 = current_segment_->GetValidatedByte(1);
   if (!byte0.is_valid || !byte1.is_valid || byte0.value != JpegMarker::kStart ||

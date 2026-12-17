@@ -369,6 +369,7 @@ TEST(SamsungSefProviderTest, EndToEndPureSefJpegSplitAndExtract) {
       full_file.data(), full_file.size(), &disabled_meta, nullptr,
       disabled_opts));
 
+#ifndef LIBMOTIONPHOTO_LITE
   // 3. ExtractMotionPhotoFromFile strips the entire SEF trailer (including
   // Image_UTC_Data that precedes MotionPhoto_Data) and extracts the exact MP4
   // stream (without the 12-byte mpv3 prefix or trailing SEFH/SEFT directory).
@@ -400,6 +401,7 @@ TEST(SamsungSefProviderTest, EndToEndPureSefJpegSplitAndExtract) {
   std::remove(in_path.c_str());
   std::remove(out_img_path.c_str());
   std::remove(out_vid_path.c_str());
+#endif  // !LIBMOTIONPHOTO_LITE
 }
 
 TEST(SamsungSefProviderTest, RejectsMalformedAndCorruptedSefBlocksSafely) {

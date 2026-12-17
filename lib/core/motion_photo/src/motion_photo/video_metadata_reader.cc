@@ -14,9 +14,10 @@
 
 #include "motion_photo/video_metadata_reader.h"
 
+#include <locale>
+#include <optional>
 #include <sstream>
 
-#include "image_io/base/validated_number.h"
 #include "image_io/xmp/xmp_errors.h"
 #include "image_io/xmp/xmp_helpers.h"
 #include "image_io/xmp/xmp_rdf_constants.h"
@@ -29,7 +30,6 @@ namespace motion_photo {
 using image_io::DataMatchResult;
 using image_io::GetInvalidNumericalValueErrorResult;
 using image_io::GetNamePathErrorResult;
-using image_io::GetValidatedNumber;
 using image_io::JoinPrefixAndName;
 using image_io::kXmpRdfRdfDescription;
 using image_io::kXmpRdfRdfLi;
@@ -123,6 +123,23 @@ DataMatchResult VideoMetadataReader::ProcessElementContent(
   return context.GetResult();
 }
 
+template <class T>
+std::optional<T> ParseClassicInt(const std::string& str) {
+  std::istringstream ss(str);
+  ss.imbue(std::locale::classic());
+  T value{};
+  ss >> value;
+  if (ss.fail()) {
+    return std::nullopt;
+  }
+  std::string extra;
+  ss >> extra;
+  if (!extra.empty()) {
+    return std::nullopt;
+  }
+  return value;
+}
+
 DataMatchResult VideoMetadataReader::CheckStablizedContext(
     const StringVector& element_name_stack, const string& element_name,
     const string& content, const XmlTokenContext& context) {
@@ -134,20 +151,20 @@ DataMatchResult VideoMetadataReader::CheckStablizedContext(
     return GetNamePathErrorResult(element_name, {flags},
                                   lowres + " or " + highres, context);
   }
-  auto flag = GetValidatedNumber<int>(content);
-  if (!flag.is_valid || (flag.value != 0 && flag.value != 1)) {
+  auto flag = ParseClassicInt<int>(content);
+  if (!flag.has_value() || (*flag != 0 && *flag != 1)) {
     return GetInvalidNumericalValueErrorResult(element_name, context);
   }
   if (element_name_stack.back() == lowres) {
     auto flags_desc = video_metadata_.GetMetadataFlagsDescriptor();
     auto low_res = flags_desc.GetLowResTrackFlagsDescriptor();
-    low_res.SetStabilized(flag.value == 1);
+    low_res.SetStabilized(*flag == 1);
     flags_desc.SetLowResTrackFlagsDescriptor(std::move(low_res));
     video_metadata_.SetMetadataFlagsDescriptor(std::move(flags_desc));
   } else if (element_name_stack.back() == highres) {
     auto flags_desc = video_metadata_.GetMetadataFlagsDescriptor();
     auto high_res = flags_desc.GetHighResTrackFlagsDescriptor();
-    high_res.SetStabilized(flag.value == 1);
+    high_res.SetStabilized(*flag == 1);
     flags_desc.SetHighResTrackFlagsDescriptor(std::move(high_res));
     video_metadata_.SetMetadataFlagsDescriptor(std::move(flags_desc));
   }
@@ -161,12 +178,12 @@ DataMatchResult VideoMetadataReader::CheckModelVersionContext(
   if (!EndsWith(element_name_stack, {scores})) {
     return GetNamePathErrorResult(element_name, {}, scores, context);
   }
-  auto version = GetValidatedNumber<uint32_t>(content);
-  if (!version.is_valid) {
+  auto version = ParseClassicInt<uint32_t>(content);
+  if (!version.has_value()) {
     return GetInvalidNumericalValueErrorResult(element_name, context);
   }
   auto score_desc = video_metadata_.GetScoreDescriptor();
-  score_desc.SetModelVersion(version.value);
+  score_desc.SetModelVersion(*version);
   video_metadata_.SetScoreDescriptor(std::move(score_desc));
   return context.GetResult();
 }

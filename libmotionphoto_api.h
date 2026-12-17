@@ -21,6 +21,15 @@
 #include <string>
 #include <vector>
 
+#ifndef LIBMOTIONPHOTO_API
+#if defined(LIBMOTIONPHOTO_SHARED_EXPORTS) && \
+    (defined(__GNUC__) || defined(__clang__))
+#define LIBMOTIONPHOTO_API __attribute__((visibility("default")))
+#else
+#define LIBMOTIONPHOTO_API
+#endif
+#endif
+
 namespace libmotionphoto {
 namespace api {
 
@@ -41,7 +50,8 @@ struct ContainerMetadata {
   std::vector<ContainerItem> items;
 };
 
-// Parameters for multi-output extraction from a Motion Photo.
+#ifndef LIBMOTIONPHOTO_LITE
+// Parameters for multi-output extraction from a Motion Photo (Full build only).
 //
 // Field usage guidance:
 // - motion_photo_filepath: Required when calling ExtractMotionPhotoFromFile().
@@ -61,6 +71,7 @@ struct ExtractorParams {
   std::string video_output_path;
   std::string metadata_output_path;
 };
+#endif  // !LIBMOTIONPHOTO_LITE
 
 // Clean, native MotionPhotoMetadata facade struct.
 // Fully extracts all metadata fields from nested third-party image_io structures.
@@ -82,37 +93,36 @@ struct HandlerOptions {
 
 // =========================================================================
 // 1. Parsing & Inspection (Decoding / Metadata Extraction)
+//    Available in both Full and C++ Lite builds.
 // =========================================================================
 
 // Parse Motion Photo metadata from a file path into native MotionPhotoMetadata facade struct.
 // Returns true if the file is a valid Motion Photo.
-bool ParseMotionPhotoFromFile(const std::string& filepath,
-                              MotionPhotoMetadata* out_metadata,
-                              MessageCallback callback = nullptr,
-                              const HandlerOptions& options = {});
+LIBMOTIONPHOTO_API bool ParseMotionPhotoFromFile(
+    const std::string& filepath, MotionPhotoMetadata* out_metadata,
+    MessageCallback callback = nullptr, const HandlerOptions& options = {});
 
 // Parse Motion Photo metadata from a POSIX file descriptor slice (fd, offset, length).
 // Returns true if parsing succeeded and the payload is a valid Motion Photo.
-bool ParseMotionPhotoFromFd(int fd, int64_t offset, int64_t length,
-                            MotionPhotoMetadata* out_metadata,
-                            MessageCallback callback = nullptr,
-                            const HandlerOptions& options = {});
+LIBMOTIONPHOTO_API bool ParseMotionPhotoFromFd(
+    int fd, int64_t offset, int64_t length, MotionPhotoMetadata* out_metadata,
+    MessageCallback callback = nullptr, const HandlerOptions& options = {});
 
 // Parse Motion Photo metadata from an in-memory byte buffer.
 // Returns true if parsing succeeded and the payload is a valid Motion Photo.
-bool ParseMotionPhotoFromMemory(const uint8_t* data, size_t size,
-                                MotionPhotoMetadata* out_metadata,
-                                MessageCallback callback = nullptr,
-                                const HandlerOptions& options = {});
+LIBMOTIONPHOTO_API bool ParseMotionPhotoFromMemory(
+    const uint8_t* data, size_t size, MotionPhotoMetadata* out_metadata,
+    MessageCallback callback = nullptr, const HandlerOptions& options = {});
 
 // =========================================================================
 // 2. Container Validation (Checking)
+//    Available in both Full and C++ Lite builds.
 // =========================================================================
 
 // Validate a Motion Photo container file using native callback.
 // Returns 0 for success, non-zero for error.
-int CheckMotionPhotoFromFile(const std::string& filepath,
-                             MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int CheckMotionPhotoFromFile(
+    const std::string& filepath, MessageCallback callback = nullptr);
 
 // Legacy alias for CheckMotionPhotoFromFile.
 inline int CheckMotionPhotoFile(const std::string& filepath,
@@ -122,18 +132,21 @@ inline int CheckMotionPhotoFile(const std::string& filepath,
 
 // Validate a Motion Photo from a POSIX file descriptor slice (fd, offset, length).
 // Returns 0 for success, non-zero for error.
-int CheckMotionPhotoFromFd(int fd, int64_t offset, int64_t length,
-                           MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int CheckMotionPhotoFromFd(
+    int fd, int64_t offset, int64_t length, MessageCallback callback = nullptr);
 
 // Validate a Motion Photo from an in-memory byte buffer.
 // Returns 0 for success, non-zero for error.
-int CheckMotionPhotoFromMemory(const uint8_t* data, size_t size,
-                               MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int CheckMotionPhotoFromMemory(
+    const uint8_t* data, size_t size, MessageCallback callback = nullptr);
 
 // =========================================================================
 // 3. Media & Metadata Extraction
+//    File-writing Extract* APIs are available in Full builds only.
+//    ExtractAgtmFrom* APIs are available in both Full and C++ Lite builds.
 // =========================================================================
 
+#ifndef LIBMOTIONPHOTO_LITE
 // Extract the primary still image payload from a Motion Photo file.
 // Returns true on success.
 bool ExtractPrimaryImageFromFile(const std::string& input_filepath,
@@ -187,29 +200,32 @@ bool ExtractMotionPhotoFromFd(int fd, int64_t offset, int64_t length,
 bool ExtractMotionPhotoFromMemory(const uint8_t* data, size_t size,
                                   const ExtractorParams& params,
                                   MessageCallback callback = nullptr);
+#endif  // !LIBMOTIONPHOTO_LITE
 
 // Extract AGTM metadata payload from a Motion Photo file.
 // Automatically parses metadata first to extract the target presentation timestamp.
 // Returns 0 on success, non-zero on error.
-int ExtractAgtmFromFile(const std::string& filepath,
-                        MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int ExtractAgtmFromFile(const std::string& filepath,
+                                           MessageCallback callback = nullptr);
 
 // Extract AGTM metadata payload from a POSIX file descriptor slice.
 // Automatically parses metadata first to extract the target presentation timestamp.
 // Returns 0 on success, non-zero on error.
-int ExtractAgtmFromFd(int fd, int64_t offset, int64_t length,
-                      MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int ExtractAgtmFromFd(int fd, int64_t offset, int64_t length,
+                                         MessageCallback callback = nullptr);
 
 // Extract AGTM metadata payload from an in-memory Motion Photo byte buffer.
 // Automatically parses metadata first to extract the target presentation timestamp.
 // Returns 0 on success, non-zero on error.
-int ExtractAgtmFromMemory(const uint8_t* data, size_t size,
-                          MessageCallback callback = nullptr);
+LIBMOTIONPHOTO_API int ExtractAgtmFromMemory(
+    const uint8_t* data, size_t size, MessageCallback callback = nullptr);
 
 // =========================================================================
 // 4. Motion Photo Authoring & Building (Creation)
+//    Available in Full builds only (not part of C++ Lite).
 // =========================================================================
 
+#ifndef LIBMOTIONPHOTO_LITE
 // Build a Motion Photo file by combining a still image and an MP4 video file.
 // Returns 0 on success, non-zero on error.
 int BuildMotionPhotoFromFile(const std::string& image_path,
@@ -233,13 +249,15 @@ int BuildMotionPhotoFromMemory(const uint8_t* image_bytes, size_t image_size,
                                const std::string& output_path,
                                int64_t presentation_timestamp_us = -1,
                                MessageCallback callback = nullptr);
+#endif  // !LIBMOTIONPHOTO_LITE
 
 // =========================================================================
 // 5. Library Version
+//    Available in both Full and C++ Lite builds.
 // =========================================================================
 
 // Get library release version string.
-std::string GetLibMotionPhotoVersion();
+LIBMOTIONPHOTO_API std::string GetLibMotionPhotoVersion();
 
 }  // namespace api
 }  // namespace libmotionphoto

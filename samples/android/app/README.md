@@ -16,14 +16,37 @@ Before building the Android app, you must build the pre-requisite native depende
 
 ### 1. Build Native Dependencies
 
+First clone `protobuf v25.1` (including its `abseil-cpp` submodule) under `samples/android/external/protobuf`:
+
+```bash
+git clone --branch v25.1 --depth 1 --recurse-submodules \
+  https://github.com/protocolbuffers/protobuf.git ../external/protobuf
+```
+
 Set the `ANDROID_NDK_HOME` environment variable to your Android NDK path, and run the dependency build script (relative to this directory):
 
 ```bash
-export ANDROID_NDK_HOME=/path/to/your/Android/Sdk/ndk/25.1.8937393
-../../external/build_deps_android.sh
+export ANDROID_NDK_HOME=/path/to/your/Android/Sdk/ndk/26.1.10909125
+../external/build_deps_android.sh
 ```
 
 This will build Abseil and Protobuf for `arm64-v8a` and install them under `external/install_arm64-v8a/`.
+
+For non-JNI C++ Lite builds (`-DLIBMOTIONPHOTO_LITE=ON`), build the size-optimized dependencies
+(`-Oz`, ThinLTO, hidden visibility, `-fno-rtti`) into `external/install_lite_arm64-v8a/`:
+
+```bash
+../external/build_deps_android.sh lite
+```
+
+Full builds always use the default dependencies under `external/install_arm64-v8a/`.
+The Lite archives contain ThinLTO bitcode, so build them with an NDK no newer
+than the `ndkVersion` in `lib/android/build.gradle` (26.1.10909125).
+The same Lite archives link cleanly with both `ANDROID_STL=c++_shared`
+(required for multi-`.so` C++ apps) and `ANDROID_STL=c++_static` (in
+`c++_shared` builds, CMake automatically omits the static `libc++abi`
+`__cxa_demangle` stub). You can override defaults via `ANDROID_ABI`,
+`ANDROID_MIN_SDK` (default `26`), and `ANDROID_STL` environment variables.
 
 ### 2. Build the Android App
 
